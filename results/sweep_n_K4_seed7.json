@@ -1,0 +1,308 @@
+[
+  {
+    "n": 10,
+    "K": 4,
+    "C_n_K": 210,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.01515526411846909,
+    "warm_ratio": 1.169303300949455,
+    "warm_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "uniform_baseline": 0.005,
+    "quantum_cost": 0.015155264299889795,
+    "quantum_ratio": 1.169303314946956,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.1635,
+    "quantum_p_feasible": 0.9665,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 0.6478261947631836,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 12,
+    "K": 4,
+    "C_n_K": 495,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.01515526411846909,
+    "warm_ratio": 1.169303300949455,
+    "warm_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "uniform_baseline": 0.002197802197802198,
+    "quantum_cost": 0.015155264299889795,
+    "quantum_ratio": 1.169303314946956,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.0035,
+    "quantum_p_feasible": 0.9805,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 0.8213644027709961,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 14,
+    "K": 4,
+    "C_n_K": 1001,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.012960935033847307,
+    "warm_ratio": 1.0,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "uniform_baseline": 0.001091703056768559,
+    "quantum_cost": 0.015155264299889795,
+    "quantum_ratio": 1.169303314946956,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.076,
+    "quantum_p_feasible": 0.9705,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 0.9187746047973633,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 16,
+    "K": 4,
+    "C_n_K": 1820,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.012960935033847307,
+    "warm_ratio": 1.0,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "uniform_baseline": 0.0005952380952380953,
+    "quantum_cost": 0.015155264299889774,
+    "quantum_ratio": 1.1693033149469545,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.024,
+    "quantum_p_feasible": 0.959,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 1.006610631942749,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 18,
+    "K": 4,
+    "C_n_K": 3060,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.013012207001680598,
+    "warm_ratio": 1.0039558849496117,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      16
+    ],
+    "uniform_baseline": 0.00035971223021582735,
+    "quantum_cost": 0.015155264299889774,
+    "quantum_ratio": 1.1693033149469545,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.001,
+    "quantum_p_feasible": 0.964,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 1.4952502250671387,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 20,
+    "K": 4,
+    "C_n_K": 4845,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.013012207001680598,
+    "warm_ratio": 1.0039558849496117,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      16
+    ],
+    "uniform_baseline": 0.00023364485981308412,
+    "quantum_cost": 0.015155264299889774,
+    "quantum_ratio": 1.1693033149469545,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.01,
+    "quantum_p_feasible": 0.9545,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 2.1011862754821777,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 24,
+    "K": 4,
+    "C_n_K": 10626,
+    "optimum_cost": 0.012960935033847307,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.013012207001680598,
+    "warm_ratio": 1.0039558849496117,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      16
+    ],
+    "uniform_baseline": 0.00010855405992184108,
+    "quantum_cost": 0.015155264299889774,
+    "quantum_ratio": 1.1693033149469545,
+    "quantum_subset": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.0055,
+    "quantum_p_feasible": 0.9575,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 5.405940055847168,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 28,
+    "K": 4,
+    "C_n_K": 20475,
+    "optimum_cost": 0.009063719582665553,
+    "optimum_subset": [
+      2,
+      3,
+      8,
+      25
+    ],
+    "warm_cost": 0.009412968017748963,
+    "warm_ratio": 1.0385325728469526,
+    "warm_subset": [
+      2,
+      3,
+      16,
+      25
+    ],
+    "uniform_baseline": 5.592841163310962e-05,
+    "quantum_cost": 0.010514287401921452,
+    "quantum_ratio": 1.1600411184421595,
+    "quantum_subset": [
+      2,
+      5,
+      8,
+      25
+    ],
+    "quantum_p_optimum": 0.0035,
+    "quantum_p_feasible": 0.933,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 10.098083019256592,
+    "quantum_matches_optimum": false
+  },
+  {
+    "n": 31,
+    "K": 4,
+    "C_n_K": 31465,
+    "optimum_cost": 0.006219236121750599,
+    "optimum_subset": [
+      3,
+      8,
+      28,
+      30
+    ],
+    "warm_cost": 0.007505234547846101,
+    "warm_ratio": 1.206777552889167,
+    "warm_subset": [
+      16,
+      25,
+      28,
+      30
+    ],
+    "uniform_baseline": 3.5775615340583855e-05,
+    "quantum_cost": 0.006391080457521528,
+    "quantum_ratio": 1.027631100091205,
+    "quantum_subset": [
+      8,
+      25,
+      28,
+      30
+    ],
+    "quantum_p_optimum": 0.0045,
+    "quantum_p_feasible": 0.936,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 16.82681941986084,
+    "quantum_matches_optimum": false
+  }
+]

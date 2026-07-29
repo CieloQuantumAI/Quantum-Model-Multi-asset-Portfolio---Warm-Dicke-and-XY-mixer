@@ -91,22 +91,53 @@ class TrainResult:
     per_restart: list = field(default_factory=list)
 
 
-def train_parameters(psi0, t, p, R=None, seed=5, max_iter=600, fatol=1e-9):
-    """Alg 10. R restarts of Nelder-Mead from Uniform(0,2)^(2p) starts, keep
-    the lowest-energy run. R=8 for p<=2, R=16 for p=3 unless overridden.
+def train_parameters(psi0, t, p, R=None, seed=5, max_iter=600, fatol=1e-9,
+                     energy_fn=None, gamma_max=3000.0):
+    """Alg 10. R restarts of Nelder-Mead, keep the lowest-energy run.
+    R=8 for p<=2, R=16 for p=3 unless overridden.
+
+    Initial simplex sampling (gamma and beta are scaled SEPARATELY):
+
+      gamma (even indices) ~ log-uniform over [1, gamma_max]
+      beta  (odd indices)  ~ Uniform(0, pi)
+
+    Why gamma must be large: the cost layer imprints exp(-i*gamma*t), so gamma
+    sets the phase resolution. On these portfolio instances the feasible cost
+    gaps are tiny -- at n=16, K=4 the optimum-to-runner-up gap is ~5e-4 -- so
+    separating the optimum by phase needs gamma ~ 1/5e-4 ~ 2000. The old
+    Uniform(0,2) init was three orders of magnitude too small: the cost layer
+    imprinted no useful phase, the mixer had nothing to interfere with, and the
+    optimizer rationally drove beta -> 0, making the circuit a no-op that just
+    returned its own warm start. Log-uniform sampling spans the decades from 1
+    to gamma_max evenly, so restarts cover 1e0..1e3 rather than clustering.
+
+    beta is an angle -- the XY mixer rotation is 2pi-periodic in beta and its
+    natural range is [0, pi] -- so it is sampled Uniform(0, pi).
+
+    energy_fn: optional callable(theta) -> float. Defaults to the dense
+    `energy(theta, psi0, t, p)`. Pass a sector-native energy (from the K-sector
+    backend) to train past the dense n=20 ceiling. The gamma-init change applies
+    regardless of which energy function is used. The selection rule is unchanged
+    either way -- runs are chosen on energy only, never P(optimum).
     """
     if R is None:
         R = 8 if p <= 2 else 16
     rng = np.random.default_rng(seed)
 
-    def f(theta):
-        return energy(theta, psi0, t, p)
+    if energy_fn is None:
+        def f(theta):
+            return energy(theta, psi0, t, p)
+    else:
+        f = energy_fn
 
     best = None
     per_restart = []
     total_evals = 0
+    log_lo, log_hi = np.log(1.0), np.log(gamma_max)
     for _ in range(R):
-        theta0 = rng.uniform(0.0, 2.0, size=2 * p)
+        theta0 = np.empty(2 * p)
+        theta0[0::2] = np.exp(rng.uniform(log_lo, log_hi, size=p))   # gamma
+        theta0[1::2] = rng.uniform(0.0, np.pi, size=p)               # beta
         res = nelder_mead(f, theta0, max_iter=max_iter, fatol=fatol)
         total_evals += res.n_evals
         per_restart.append(res)

@@ -1,0 +1,34 @@
+{
+  "method": "QAOA XY+warmDicke p=2",
+  "universe_n": 16,
+  "K": 8,
+  "lambda": 1.2,
+  "subset": [
+    1,
+    2,
+    3,
+    5,
+    8,
+    10,
+    11,
+    14
+  ],
+  "subset_tickers": [
+    "BND",
+    "BNDX",
+    "GLD",
+    "SCHP",
+    "QQQ",
+    "XLV",
+    "XLP",
+    "IEF"
+  ],
+  "equal_weight_cost": 0.016462056585908783,
+  "inner_solves": 4974,
+  "circuit_evals": 4974,
+  "wall_clock": 92.2,
+  "p_optimum_equalweight": 0.07717926475949034,
+  "p_feasible": 0.9025599581595011,
+  "p_exactly_K": 1.0000000000000036,
+  "shots_99": 58
+}

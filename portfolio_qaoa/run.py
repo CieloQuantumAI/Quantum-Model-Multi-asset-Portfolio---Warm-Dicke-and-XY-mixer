@@ -14,40 +14,44 @@ import time
 
 import numpy as np
 
-from .cost import build_cost_table, brute_force_optimum, kendall_tau_sqrt_vs_quadratic
-from .data import generate_instance
+from .cost import brute_force_optimum, kendall_tau_sqrt_vs_quadratic
+from .adapter import build_qaoa_instance, emit_quantum_result
 from .warmstart import warm_greedy, warm_qp
 from .state import warm_dicke, uniform_dicke, warm_product, uniform_state
 from .circuit import run_circuit, run_circuit_generic, x_mixer, energy_generic
 from .optimize import train_parameters, train_parameters_gd_multistart, nelder_mead, TrainResult
 from .readout import compute_metrics
 
-K_DEFAULT = 3
+N_DEFAULT = 16            # ETF universe size (8 or 16 for the quantum simulator)
+K_DEFAULT = None           # None -> universe's recommended K
 LAM_DEFAULT = 1.2
-PEN_DEFAULT = 0.4
-SEED_DATA_DEFAULT = 17     # instance seed -- see README for why (clean, well-separated optimum)
+PEN_DEFAULT = "auto"       # "auto" -> 2*spread*K^2, recalibrated per instance
+DATA_SEED_DEFAULT = 42     # universe price-path seed (deterministic)
 SEED_TRAIN_DEFAULT = 5     # spec's PRNG seed for theta0 draws
 SHOTS_DEFAULT = 1000
 
 
-def build_instance(seed, K, lam, pen, prior, eps):
-    mu, Sigma, names, classes, caps, floors = generate_instance(seed=seed)
-    n = len(mu)
-    sigma_vec = np.sqrt(np.diag(Sigma))
+def build_instance(n_assets, K, lam, pen, prior, eps, data_seed=DATA_SEED_DEFAULT,
+                   verbose=True):
+    """Build a shared-universe instance via the adapter, then attach the warm
+    prior. Returns the same dict keys the rest of run.py expects, but every
+    value now comes from load_universe + the shared ObjectiveSpec.
+    """
+    inst = build_qaoa_instance(n_assets=n_assets, K=K, lam=lam, P=pen,
+                               data_seed=data_seed, verbose=verbose)
+    n, K = inst.n, inst.K
 
     if prior == "greedy":
-        c = warm_greedy(mu, sigma_vec, K, eps=eps)
+        c = warm_greedy(inst.mu, inst.sigma, K, eps=eps)
     elif prior == "qp":
-        c = warm_qp(mu, Sigma, lam, K, eps=eps)
+        c = warm_qp(inst.mu, inst.Sigma, lam, K, eps=eps)
     else:
         raise ValueError(f"unknown prior {prior!r}")
 
-    t_xy = build_cost_table(mu, Sigma, lam, K, pen, True, classes, caps, floors)
-    t_x = build_cost_table(mu, Sigma, lam, K, pen, False, classes, caps, floors)
-    ranked, s_star = brute_force_optimum(mu, Sigma, lam, K, pen, classes, caps, floors)
-
-    return dict(mu=mu, Sigma=Sigma, names=names, classes=classes, caps=caps, floors=floors,
-                n=n, K=K, lam=lam, pen=pen, c=c, t_xy=t_xy, t_x=t_x, ranked=ranked, s_star=s_star)
+    return dict(mu=inst.mu, Sigma=inst.Sigma, names=inst.names, classes=inst.classes,
+                caps=inst.caps, floors=inst.floors, n=n, K=K, lam=lam, pen=inst.P,
+                c=c, t_xy=inst.t_xy, t_x=inst.t_x, ranked=inst.ranked, s_star=inst.s_star,
+                adapter=inst)
 
 
 def run_row(inst, mixer, start, p, R=None, shots=SHOTS_DEFAULT, seed_train=SEED_TRAIN_DEFAULT,
@@ -129,8 +133,8 @@ REFERENCE_ROWS = [
 
 
 def cmd_table(args):
-    inst = build_instance(args.seed, args.K, args.lam, args.pen, args.prior, args.eps)
-    print(f"Instance: seed={args.seed}, n={inst['n']}, K={inst['K']}, "
+    inst = build_instance(args.n, args.K, args.lam, args.pen, args.prior, args.eps, args.data_seed)
+    print(f"Instance: n={inst['n']}, K={inst['K']}, "
           f"lambda={inst['lam']}, P={inst['pen']}, prior={args.prior}, eps={args.eps}")
     best_combo = inst["ranked"][0]
     runner_up = inst["ranked"][1]
@@ -139,6 +143,9 @@ def cmd_table(args):
           f"(gap={runner_up[0] - best_combo[0]:.4f})\n")
 
     header = f"{'combination':<32} {'p':>2} {'P(opt)':>8} {'P(feas)':>8} {'P(exactlyK)':>12} {'shots@99':>9}"
+    print("NOTE: P(opt) is P(equal-weight optimum). The quantum layer selects a SUBSET;")
+    print("      final portfolio value comes from routing that subset through the shared")
+    print("      allocator (classical.compare --quantum-result). See run.py emit step.\n")
     print(header)
     print("-" * len(header))
     rows_out = []
@@ -155,11 +162,18 @@ def cmd_table(args):
             print(f"{label:<32} {p:>2} {m['p_optimum']*100:>7.1f}% {m['p_feasible']*100:>7.1f}% "
                   f"{m['p_exactly_K']*100:>11.1f}% {shots99_s:>9}  ({elapsed:.1f}s)")
             rows_out.append((label, p, m))
+            if label == "XY + warm Dicke (OUR MODEL)":
+                emit_quantum_result(
+                    inst["adapter"], m["unpolished"].s_star if m["unpolished"].s_star is not None else inst["s_star"],
+                    m, method=f"QAOA XY+warmDicke p={p}",
+                    path=args.emit or f"results/qaoa_n{inst['n']}_p{p}.json",
+                    train_evals=m.get("circuit_evals", 0), wall_clock=elapsed)
+                print(f"    -> wrote quantum-result JSON for the classical benchmark handoff")
     return inst, rows_out
 
 
 def cmd_gd_comparison(args):
-    inst = build_instance(args.seed, args.K, args.lam, args.pen, args.prior, args.eps)
+    inst = build_instance(args.n, args.K, args.lam, args.pen, args.prior, args.eps, args.data_seed)
     psi0 = warm_dicke(inst["c"], inst["n"], inst["K"])
     t = inst["t_xy"]
     p = args.p
@@ -186,7 +200,7 @@ def cmd_sweep_prior(args):
     print(f"{'prior':<8} {'eps':>5} {'p':>2} {'P(opt)':>8} {'P(feas)':>8}")
     for prior in ("greedy", "qp"):
         for eps in args.eps_values:
-            inst = build_instance(args.seed, args.K, args.lam, args.pen, prior, eps)
+            inst = build_instance(args.n, args.K, args.lam, args.pen, prior, eps, args.data_seed, verbose=False)
             m = run_row(inst, "XY", "warm_dicke", args.p, shots=args.shots)
             print(f"{prior:<8} {eps:>5.2f} {args.p:>2} {m['p_optimum']*100:>7.1f}% {m['p_feasible']*100:>7.1f}%")
 
@@ -194,13 +208,13 @@ def cmd_sweep_prior(args):
 def cmd_sweep_eps(args):
     print(f"{'eps':>5} {'p':>2} {'P(opt)':>8} {'P(feas)':>8}")
     for eps in args.eps_values:
-        inst = build_instance(args.seed, args.K, args.lam, args.pen, args.prior, eps)
+        inst = build_instance(args.n, args.K, args.lam, args.pen, args.prior, eps, args.data_seed, verbose=False)
         m = run_row(inst, "XY", "warm_dicke", args.p, shots=args.shots)
         print(f"{eps:>5.2f} {args.p:>2} {m['p_optimum']*100:>7.1f}% {m['p_feasible']*100:>7.1f}%")
 
 
 def cmd_kendall(args):
-    inst = build_instance(args.seed, args.K, args.lam, args.pen, args.prior, args.eps)
+    inst = build_instance(args.n, args.K, args.lam, args.pen, args.prior, args.eps, args.data_seed)
     tau = kendall_tau_sqrt_vs_quadratic(inst["mu"], inst["Sigma"], inst["lam"], args.lam_tilde,
                                          inst["K"], inst["classes"], inst["caps"], inst["floors"],
                                          top_m=args.top_m)
@@ -209,11 +223,15 @@ def cmd_kendall(args):
 
 def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--seed", type=int, default=SEED_DATA_DEFAULT, help="synthetic-instance seed")
+    p.add_argument("--n", type=int, default=N_DEFAULT, choices=[8, 16],
+                   help="ETF universe size (quantum simulator: 8 or 16)")
+    p.add_argument("--data-seed", type=int, default=DATA_SEED_DEFAULT, help="universe price-path seed")
     p.add_argument("--seed-train", type=int, default=SEED_TRAIN_DEFAULT, help="Nelder-Mead PRNG seed")
-    p.add_argument("--K", type=int, default=K_DEFAULT)
+    p.add_argument("--K", type=int, default=K_DEFAULT, help="cardinality (default: universe recommendation)")
     p.add_argument("--lam", type=float, default=LAM_DEFAULT)
-    p.add_argument("--pen", type=float, default=PEN_DEFAULT, help="guardrail penalty coefficient P")
+    p.add_argument("--pen", default=PEN_DEFAULT,
+                   help="guardrail penalty P: a float, or 'auto' = 2*spread*K^2")
+    p.add_argument("--emit", type=str, default=None, help="path for the quantum-result JSON")
     p.add_argument("--prior", choices=["greedy", "qp"], default="greedy")
     p.add_argument("--eps", type=float, default=0.15)
     p.add_argument("--shots", type=int, default=SHOTS_DEFAULT)
@@ -247,6 +265,8 @@ def build_parser():
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if isinstance(getattr(args, "pen", None), str) and args.pen != "auto":
+        args.pen = float(args.pen)
     args.func(args)
 
 

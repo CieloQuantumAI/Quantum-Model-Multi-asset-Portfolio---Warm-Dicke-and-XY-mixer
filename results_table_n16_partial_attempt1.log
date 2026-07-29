@@ -1,0 +1,20 @@
+n=16 K=8 lambda=1.2 P=10.02 | spread=0.0783 | optimum ['BND', 'BNDX', 'GLD', 'SCHP', 'QQQ', 'XLV', 'XLP', 'IEF'] cost 0.016462
+  guardrail penalty P = 10.02  (auto: 2*spread*K^2)
+  one asset over a class cap costs P*(1/K)^2 = 0.1566, vs feasible spread 0.0783
+  runner-up gap 0.000313 (0.40% of spread)
+Instance: n=16, K=8, lambda=1.2, P=10.02351264945504, prior=qp, eps=0.05
+Optimum: ['BND', 'BNDX', 'GLD', 'SCHP', 'QQQ', 'XLV', 'XLP', 'IEF'] cost=0.0165
+Runner-up: ['VOO', 'BND', 'BNDX', 'GLD', 'SCHP', 'QQQ', 'XLP', 'IEF'] cost=0.0168 (gap=0.0003)
+
+NOTE: P(opt) is P(equal-weight optimum). The quantum layer selects a SUBSET;
+      final portfolio value comes from routing that subset through the shared
+      allocator (classical.compare --quantum-result). See run.py emit step.
+
+combination                       p   P(opt)  P(feas)  P(exactlyK)  shots@99
+----------------------------------------------------------------------------
+X + uniform (textbook)            2     0.0%    63.6%        78.0%     76490  (311.0s)
+X + warm product                  2     5.4%    63.4%        85.7%        83  (242.4s)
+X + Dicke                         1     0.0%    81.6%       100.0%     59267  (31.1s)
+X + Dicke                         2     0.0%    81.6%       100.0%     59267  (253.2s)
+X + Dicke                         3     0.0%    81.6%       100.0%     59267  (37268.2s)
+X + warm Dicke                    1     7.8%    65.8%       100.0%        57  (17.8s)
