@@ -28,6 +28,17 @@ Two hard facts shape the experiment:
    MECHANISM experiment. Say so in the writeup; do not present K=4 with these
    caps as a policy recommendation.
 
+   These same relaxed bounds (K4_CLASS_GUARDRAILS, PER_ASSET_CAP_FLOOR,
+   PER_ASSET_MIN) are reused as-is for K=6 and K=8 sweeps (build_ladder_universe
+   takes K as a real parameter, not a hardcoded 4 -- to_count_bounds(K, ...)
+   recomputes the count window for whatever K is passed). They are, if
+   anything, MORE generous relative to equal weight at higher K (1/6=16.7%,
+   1/8=12.5%, both well under the 30% floor), so feasibility only gets easier,
+   not harder, as K grows. The "K4_" prefix is a historical name from when this
+   was written for K=4 specifically -- not a constraint that the code only
+   supports K=4. Run audit_ladder_feasibility(K) below before a full sweep at a
+   new K to catch any empty class-count window early rather than mid-run.
+
 Nested ladder
 -------------
 Every universe size slices the FIRST n tickers from the 31-asset universe, so
@@ -136,5 +147,45 @@ def build_ladder_spec(n: int, K: int = 4, lam: float = 1.2,
     return ObjectiveSpec.from_universe(u, lam=lam, risk_mode=risk_mode)
 
 
+def audit_ladder_feasibility(K: int = 4, ladder=None, verbose: bool = True) -> bool:
+    """
+    Cheap pre-flight check: for every n in the ladder, confirm
+      (a) min_feasible_K (box feasibility from per-asset caps) <= K, and
+      (b) every class-count window (lo, hi) from K4_CLASS_GUARDRAILS at this K
+          is non-empty (lo <= hi) given that n's actual class sizes.
+
+    This costs milliseconds (no enumeration, no solves) and exists so a new K
+    fails loudly here rather than partway through an hours-long sweep. Returns
+    True iff every n in the ladder is feasible.
+    """
+    from data.guardrails import to_count_bounds
+
+    ladder = ladder or LADDER
+    ok = True
+    bounds = to_count_bounds(K, K4_CLASS_GUARDRAILS)
+    for n in ladder:
+        if n < K:
+            continue
+        u = build_ladder_universe(n, K=K)
+        kmin = u["min_feasible_K"]
+        box_ok = K >= kmin
+        empty = []
+        for cls, (lo, hi) in bounds.items():
+            size = len(u["class_groups"].get(cls, []))
+            hi_eff = min(hi, size)
+            if lo > hi_eff:
+                empty.append((cls, lo, hi_eff, size))
+        row_ok = box_ok and not empty
+        ok = ok and row_ok
+        if verbose:
+            status = "OK" if row_ok else "INFEASIBLE"
+            print(f"  n={n:>3} K={K}: min_feasible_K={kmin}  {status}"
+                  + ("" if row_ok else f"  box_ok={box_ok} empty_classes={empty}"))
+    if verbose:
+        print(f"audit_ladder_feasibility(K={K}): {'ALL OK' if ok else 'FAILED -- see above'}")
+    return ok
+
+
 __all__ = ["K4_CLASS_GUARDRAILS", "PER_ASSET_CAP_FLOOR", "LADDER",
-           "N_QUANTUM_MAX", "build_ladder_universe", "build_ladder_spec"]
+           "N_QUANTUM_MAX", "build_ladder_universe", "build_ladder_spec",
+           "audit_ladder_feasibility"]

@@ -322,6 +322,94 @@ def run_sweep(ladder=None, K=4, lam=1.2, prior="qp", eps=0.05, p=2,
     return rows
 
 
+def run_sweep_multi_seed(ladder=None, K=4, lam=1.2, prior="qp", eps=0.05, p=2,
+                         R=8, shots=2000, seeds=(5, 6, 7), quantum_only=False,
+                         classical_only=False,
+                         out_pattern="results/sweep_n_K{K}_seed{seed}.json"):
+    """
+    Same three curves as run_sweep, but shares curves 1 (warm prior) and 3
+    (classical optimum) across every seed instead of recomputing them once per
+    seed.
+
+    Why this matters: neither warm_prior_result nor classical_optimum reads
+    seed_train -- they are deterministic given (n, K, lam, prior, eps). Calling
+    run_sweep once per seed (e.g. via three separate CLI invocations) redoes
+    the SAME O(C(n,K)) enumeration three times. At K=4 that enumeration is
+    seconds, so nobody noticed. At K=6/K=8 it is the dominant cost of the whole
+    sweep (see the classical-enumeration cost analysis in the writeup), so
+    tripling it for no reason is the first thing to fix before scaling K up.
+
+    Output schema is UNCHANGED per row (same keys as run_sweep), so
+    make_sweep_plot_fixed.py reads these files with no changes needed -- this
+    only changes how the rows are computed, not their shape.
+    """
+    ladder = ladder or LADDER
+    per_seed_rows = {seed: [] for seed in seeds}
+    print(f"n-scaling sweep (multi-seed, classical curves SHARED): K={K} lam={lam} "
+          f"prior={prior} eps={eps} p={p} R={R}  seeds={list(seeds)}")
+    print(f"quantum simulable to n={N_QUANTUM_MAX}; classical optimum + warm prior "
+          f"computed once per n and reused across all {len(seeds)} seeds\n")
+
+    for n in ladder:
+        spec = build_ladder_spec(n, K=K, lam=lam)
+        alloc = Allocator(spec)
+
+        t0 = time.time()
+        opt_sub, opt_cost, sorted_costs = classical_optimum(spec, alloc)
+        warm_sub, warm_cost, warm_status = warm_prior_result(spec, alloc, prior, eps)
+        classical_dt = time.time() - t0
+        warm_ratio = warm_cost / opt_cost if opt_cost else float("nan")
+
+        base_row = {"n": n, "K": K, "C_n_K": int(_ncr(n, K)),
+                    "optimum_cost": opt_cost, "optimum_subset": [int(i) for i in opt_sub],
+                    "warm_cost": warm_cost, "warm_ratio": warm_ratio,
+                    "warm_subset": [int(i) for i in warm_sub] if warm_sub else None,
+                    "uniform_baseline": 1.0 / len(sorted_costs) if len(sorted_costs) else float("nan")}
+        print(f"n={n:>3}  C(n,K)={_ncr(n,K):>10,}  classical curves: {classical_dt:>7.1f}s "
+              f"(shared across {len(seeds)} seeds -> would have been "
+              f"{classical_dt*len(seeds):.1f}s if run per-seed)")
+
+        for seed in seeds:
+            row = dict(base_row)
+            if not classical_only and n <= N_QUANTUM_MAX:
+                t0 = time.time()
+                q_sub, q_w, q_m = quantum_result(n, K, lam, prior, eps, p, R, shots, seed)
+                q_time = time.time() - t0
+                q_cost = q_w["optimised_cost"]
+                q_ratio = q_cost / opt_cost if opt_cost else float("nan")
+                row.update({
+                    "quantum_cost": q_cost, "quantum_ratio": q_ratio,
+                    "quantum_subset": q_sub,
+                    "quantum_p_optimum": float(q_m.get("p_optimum", float("nan"))),
+                    "quantum_p_feasible": float(q_m.get("p_feasible", float("nan"))),
+                    "quantum_beats_warm": bool(q_cost < warm_cost - 1e-9),
+                    "quantum_wall_clock": q_time,
+                    "quantum_matches_optimum": bool(abs(q_cost - opt_cost) < 1e-6),
+                    "quantum_beta_trained": q_m.get("beta_trained"),
+                    "quantum_gamma_trained": q_m.get("gamma_trained"),
+                    "quantum_beta_abs_max": q_m.get("beta_abs_max"),
+                    "quantum_reranking_changed_pick": q_m.get("reranking_changed_pick"),
+                    "quantum_equal_weight_pick": q_m.get("equal_weight_pick"),
+                    "quantum_n_distinct_feasible": q_m.get("n_distinct_feasible"),
+                    "quantum_assets_shared_with_optimum": len(
+                        set(q_sub) & set(int(i) for i in opt_sub)),
+                    "warm_assets_shared_with_optimum": len(
+                        set(int(i) for i in warm_sub) & set(int(i) for i in opt_sub))
+                        if warm_sub else None,
+                })
+                print(f"    seed={seed}: quantum {q_time:>6.1f}s  "
+                      f"quantum_ratio={q_ratio:.4f}  beats_warm={row['quantum_beats_warm']}")
+            per_seed_rows[seed].append(row)
+
+    for seed in seeds:
+        out_path = out_pattern.format(K=K, seed=seed)
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_path).write_text(json.dumps(per_seed_rows[seed], indent=2, default=_json_default))
+        print(f"saved -> {out_path}")
+
+    return per_seed_rows
+
+
 def _json_default(o):
     if isinstance(o, (np.integer,)):
         return int(o)
@@ -362,23 +450,40 @@ def main():
     ap.add_argument("--p", type=int, default=2)
     ap.add_argument("--R", type=int, default=8)
     ap.add_argument("--shots", type=int, default=2000)
-    ap.add_argument("--seed-train", type=int, default=5)
+    ap.add_argument("--seed-train", type=int, default=5,
+                    help="single-seed mode (ignored if --seeds is passed)")
+    ap.add_argument("--seeds", type=int, nargs="+", default=None,
+                    help="multi-seed mode: run several seeds with the classical "
+                         "curves (warm prior + exact optimum) computed ONCE per n "
+                         "and shared across all seeds, instead of recomputing them "
+                         "per seed. Recommended over calling this script once per "
+                         "seed, especially at K>=6 where the classical enumeration "
+                         "dominates runtime. e.g. --seeds 5 6 7")
     ap.add_argument("--ladder", type=int, nargs="+", default=None,
                     help="override the n ladder, e.g. --ladder 10 12 14 16")
     ap.add_argument("--quantum-only", action="store_true",
                     help="only n <= quantum ceiling")
     ap.add_argument("--classical-only", action="store_true",
                     help="skip the quantum step; full ladder, fast")
-    ap.add_argument("--out", default="results/sweep_n_K4.json")
+    ap.add_argument("--out", default="results/sweep_n_K4.json",
+                    help="single-seed mode: exact output path")
+    ap.add_argument("--out-pattern", default="results/sweep_n_K{K}_seed{seed}.json",
+                    help="multi-seed mode: output path template, formatted with K and seed")
     args = ap.parse_args()
 
     ladder = args.ladder
     if args.quantum_only and ladder is None:
         ladder = [n for n in LADDER if n <= N_QUANTUM_MAX]
 
-    run_sweep(ladder=ladder, K=args.K, lam=args.lam, prior=args.prior, eps=args.eps,
-              p=args.p, R=args.R, shots=args.shots, seed_train=args.seed_train,
-              classical_only=args.classical_only, out=args.out)
+    if args.seeds:
+        run_sweep_multi_seed(ladder=ladder, K=args.K, lam=args.lam, prior=args.prior,
+                             eps=args.eps, p=args.p, R=args.R, shots=args.shots,
+                             seeds=args.seeds, classical_only=args.classical_only,
+                             out_pattern=args.out_pattern)
+    else:
+        run_sweep(ladder=ladder, K=args.K, lam=args.lam, prior=args.prior, eps=args.eps,
+                  p=args.p, R=args.R, shots=args.shots, seed_train=args.seed_train,
+                  classical_only=args.classical_only, out=args.out)
 
 
 if __name__ == "__main__":

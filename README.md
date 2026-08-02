@@ -5,13 +5,142 @@ exactly `K` of `n` assets by warm-starting a Dicke state from a classical
 prior and mixing with a Trotterized ring of XY swaps, so cardinality is
 conserved by construction instead of penalized.
 
-**The data is synthetic.** `mu`, `Sigma`, the factor loadings, and every
-asset name (`Fin-A`, `Bond-G`, `Gold`, ...) in this repository are invented
-for a single made-up 6-asset instance (`portfolio_qaoa/data.py`), not sourced
-from any market. Every number in this README is evidence about *mechanism*
-(does warm-starting + a weight-conserving mixer concentrate probability on
-the true optimum faster than the textbook alternatives?) — not a claim about
-real portfolios, and not a competition result.
+**On the data:** this repository contains two distinct datasets with two
+different honesty stories — see
+[Assumptions & Constraints → Data assumptions](#data-assumptions) for the
+full picture. In short: the 6-asset reference instance below
+(`portfolio_qaoa/data.py`) is entirely invented and is evidence about
+*mechanism* only, not a market claim. The ETF universes used by every sweep,
+benchmark, and the QAOA adapter (`data/universe_loader.py`, n=8/16/25/31)
+are different — their `mu`/`Sigma`/correlations are calibrated from real ETF
+price history; only the simulated price *paths* are synthetic.
+
+## Assumptions & Constraints
+
+Everything the model assumes and every constraint it enforces, in one place.
+This section is the single source of truth; other sections point back here
+instead of restating it.
+
+### Data assumptions
+
+Two distinct datasets exist in this repo, with two different honesty
+stories — do not conflate them:
+
+1. **The 6-asset reference instance** (`portfolio_qaoa/data.py`), used only
+   by `verify.py`'s reproduction of the numbered-algorithm reference table
+   below. `mu`, `Sigma`, the factor loadings, and the asset names
+   (`Fin-A`, `Bond-G`, `Gold`, ...) are **entirely invented** — not sourced
+   from any market (`data.py`'s own docstring says so directly). Every
+   number under "Reproduced table" further down is evidence about
+   *mechanism* (does warm-starting + a weight-conserving mixer concentrate
+   probability on the true optimum faster than textbook alternatives?), not
+   a claim about real portfolios.
+2. **The ETF universes** (`data/universe_loader.py`,
+   `data/synthetic_data_{16,25,31}.py`, n=8/16/25/31), used by every
+   n-scaling sweep, the classical benchmark, and `portfolio_qaoa/adapter.py`.
+   `mu`, `sigma`, and the correlation matrix are **calibrated from 3,293
+   days of real Yahoo Finance ETF history** (2013-06-04 to 2026-07-08, the
+   window bounded by BNDX's inception). Only the simulated *price paths*
+   (multivariate GBM draws from that calibrated fingerprint) are synthetic —
+   no real prices are stored or published, and neither the quantum nor the
+   classical optimizer ever reads a price path; both consume `mu` and
+   `cov_matrix` directly. **Statistical fingerprints are real, price paths
+   are simulated.** `data/universe_loader.py`'s own docstring is explicit:
+   "Do not describe this data as invented." It is equally wrong to describe
+   it as live market data — it is a calibrated synthetic proxy.
+   - `data/synthetic_data_31.py` may be absent from a given checkout;
+     `load_universe` imports it lazily and fails loudly (not silently) only
+     if n=31 is actually requested and the module is missing. n=8/16/25 are
+     unaffected either way.
+
+### Portfolio constraints (hard vs soft)
+
+Full derivation and LaTeX forms: `docs/mathematical_formulation.md` §2–3.
+Summary:
+
+| constraint | form | where enforced |
+|---|---|---|
+| cardinality = K | **structural** (not a penalty) | XY-mixer + Dicke-state path: guaranteed exactly by construction. Classical enumeration: exact by construction (only K-subsets are generated). |
+| class guardrails (e.g. Equity 35–65%) | **hard** | continuous allocator (cvxpy constraint) |
+| class guardrails | **soft** (quadratic penalty) | QAOA equal-weight cost table only — the mixer conserves *total* Hamming weight, not per-class counts, so it cannot enforce this structurally |
+| per-asset weight caps | **not applied** to the quantum/equal-weight path at all | Under 1/K equal weighting a per-asset cap is an all-or-nothing eligibility test, not a real portfolio constraint (`data/guardrails.py`'s own reasoning) — class-level guardrails are used instead. Per-asset caps **are** respected in the continuous allocator via `weight_bounds_lo/hi`. |
+| liquidity floor | **hard** in allocator / **soft** penalty in QAOA table | same split as class guardrails; **off by default** (`min_liquidity=0`) |
+| max concentration (Σw²) | **hard** cap, allocator only | **off by default** (`max_concentration=None`) |
+| transaction cost | soft, inside `cost()` everywhere | **off by default** (`tx_cost_bps=0`) |
+| diversification (Herfindahl) | soft, inside `cost()` everywhere; real effect only in the allocator (constant under equal weighting) | **off by default** (`div_lambda=0`) |
+
+### Risk model assumptions
+
+- Two conventions, `RiskMode.VOLATILITY` (`sqrt(w'Σw)`, the default) and
+  `RiskMode.VARIANCE` (`w'Σw`, quadratic). The switch exists purely for
+  **hardware compilability**: `sqrt()` is not a quadratic function of `w`,
+  so it cannot compile to `Z_i`/`Z_iZ_j` Ising rotations, while `w'Σw` can.
+  On the classical statevector simulator used throughout this repo, any
+  diagonal cost is realizable, so `VOLATILITY` is used everywhere by
+  default.
+- Switching risk modes changes portfolio *rankings*, not just magnitudes.
+  `calibrate_variance_lambda()` re-tunes the VARIANCE-mode λ̃ to best
+  preserve the VOLATILITY-mode ranking and reports Kendall-τ agreement — run
+  it and record the number rather than eyeballing the switch.
+  **Known limitation:** nobody has yet picked and validated a production λ̃;
+  the only measurement on record (6-asset reference instance, λ̃=3.0) gives
+  τ=0.768 — rankings agree well but not perfectly (see "Known defect,
+  carried forward" below for the historical framing of this same fact).
+- `Sigma` is validated PSD (symmetrized, minimum eigenvalue checked) at
+  `ObjectiveSpec` construction and at `load_universe` time; a non-PSD
+  covariance raises `ValueError` rather than silently producing nonsense
+  risk numbers.
+
+### Selection rule
+
+**Select only on `cost`. Never on Sharpe, never on P(optimum).** Report
+Sharpe, return, and volatility as metrics, not selection criteria. This
+rule exists because of a real, measured bug: an earlier version of this
+codebase selected the classical benchmark by maximum Sharpe while the
+quantum model minimized `cost`; over all 12,870 subsets at n=16 with
+identical inner weights, those two criteria shared **zero** of their top 25
+subsets. `portfolio/objective.py`'s single, shared `ObjectiveSpec.cost()` is
+the structural fix — every selection path in the repo routes through it.
+
+One layer where the rule is necessarily approximate: the QAOA circuit
+itself only ever samples subsets ranked by *equal-weight* cost (a
+surrogate), since that's what the phase table encodes. The bilevel
+re-ranking step (`adapter.py:rerank_candidates`) closes most of that gap by
+re-solving the true continuous allocation for the top-M sampled candidates
+and picking the winner by *optimized* cost — but the initial quantum
+sampling distribution itself is still shaped by the equal-weight surrogate,
+not the final bilevel objective.
+
+### Known limitations
+
+- **Hardware-compilability caveat.** The default `VOLATILITY` risk mode
+  (`sqrt(w'Σw)`) is not realizable as Ising rotations on real quantum
+  hardware; the `VARIANCE` alternative exists and is calibratable
+  (`calibrate_variance_lambda`), but no production λ̃ has been validated —
+  see Risk model assumptions above.
+- **K=4/5/6/8 guardrail relaxations are policy relaxations, not
+  recommendations.** The n-scaling ladder (`portfolio_qaoa/sweep_config.py`)
+  widens class guardrails (e.g. Equity 25–75% instead of 35–65%) and raises
+  per-asset caps to a 30% floor so that small-K portfolios stay box-feasible
+  under equal weighting. These changes exist to keep the ladder a well-posed
+  **mechanism experiment** across K — they are not an investment policy this
+  project is recommending. `audit_ladder_feasibility(K)` checks this
+  cheaply (milliseconds) before a multi-hour sweep, so an infeasible
+  configuration fails immediately rather than partway through.
+- **Fixed optimization budget vs. growing search space at large n.** At
+  n=31, both the K=5 and K=6 sweeps show all three seeds landing on
+  *different, wrong* subsets, with `p_optimum=0.0` for every seed at both
+  K — the true optimum is never sampled even once. Working hypothesis: the
+  Nelder-Mead restart budget (`R=8` restarts for `p<=2`) is fixed
+  per-sweep, while the feasible search space `C(n,K)` grows sharply with K
+  at fixed n (`C(31,5)=169,911` vs `C(31,6)=736,281`, roughly 4.3x larger),
+  so the same budget covers a shrinking fraction of the landscape as K
+  grows. This looks like an optimization-budget ceiling, not a break in the
+  cardinality mechanism itself — the circuit still samples only
+  exactly-K-feasible states at every seed, it just doesn't concentrate on
+  the right one. Full numbers in `docs/results.md`.
+- **`data/synthetic_data_31.py` is checkout-dependent** — see Data
+  assumptions above.
 
 ## How to run
 
@@ -27,6 +156,106 @@ python -m portfolio_qaoa.run kendall --lam-tilde 3.0
 
 All randomness is seeded (`--seed` for the data instance, `--seed-train` for
 Nelder-Mead restarts); every command above is bit-for-bit reproducible.
+
+### Interactive demo (Streamlit)
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Opens a browser UI that runs the real classical benchmark and the real QAOA
+pipeline live — nothing in it is precomputed. Default instance is n=8, K=6
+(~2-3s end to end); n=16 (K=8) is offered too but takes roughly 2 minutes,
+labeled as such in the sidebar. It shows the recommended allocation, the
+class-guardrail status, the approximation ratio against the classical exact
+optimum, a wall-clock/inner-solve comparison, and a plain-language
+explanation from the portfolio co-pilot (`portfolio_copilot.py` — uses
+`ANTHROPIC_API_KEY` if set, otherwise a fully offline template). A second
+tab shows the precomputed K-scaling results (`docs/results.md`,
+`results/k_comparison.png`) rather than recomputing an n=31 sweep live.
+
+A sidebar toggle switches between this built-in universe and an uploaded
+price CSV — see "Bring your own data" below for the format and limits.
+
+### Bring your own data
+
+The Streamlit demo's sidebar has a **"Upload your own data"** option that
+runs the exact same classical-benchmark + QAOA + co-pilot pipeline described
+above on a price CSV you provide, instead of one of the two built-in
+synthetic universes. This is `data.universe_loader.load_universe_from_csv()`
+— it returns the identical normalized dict `load_universe()` does, so
+nothing downstream (`ObjectiveSpec`, `Allocator`, the QAOA adapter) treats
+uploaded data any differently from the built-in universes.
+
+**Privacy.** An uploaded CSV is read into memory for the duration of your
+browser session only. It is never written to disk anywhere in this repo,
+never printed to a log, and never added to the on-disk exact-optimum cache
+(`cache/*.npz`, `classical/exact.py`) that the built-in universes use to
+speed up repeat runs — the uploaded-data path always disables that cache,
+trading away the speedup for the privacy guarantee. The app's sidebar
+repeats this note directly above the upload widgets. The one caveat: if you
+supply an `ANTHROPIC_API_KEY` for the LLM-backed co-pilot, that mode sends
+the *derived summary* it explains from (tickers, weight percentages, cost,
+return, volatility, Sharpe — the same numbers already shown on-screen) to
+the Anthropic API; the raw uploaded price CSV itself is never part of that
+request.
+
+**Price CSV format (required).** A wide CSV: first column is dates
+(anything `pandas.read_csv` + `pandas.to_datetime` can parse), every other
+column is one asset, values are price **levels** (not returns), numeric,
+positive. `mu` and the covariance matrix are computed the same way the
+built-in universes are: log returns, annualized by ×252 — verified against
+`synthetic_data_16.py`'s own internal self-check, not a separate convention.
+
+Download a real, working example (a genuine 8-ticker, 100-row slice of this
+repo's own synthetic ETF data, not a placeholder) via the "Download sample
+CSV" button next to the uploader.
+
+**Validation, and what happens on each problem** — every case below is
+checked explicitly and reported clearly (never a silent bad result or a raw
+traceback); see `verify_csv_loader.py` for the actual messages each one
+produces:
+
+| problem | result |
+|---|---|
+| a single missing (blank) cell | that **row** is dropped, a warning reports how many rows were dropped |
+| an entire column of missing data | that **column** is dropped, with a warning naming it |
+| a constant-price (zero-variance) column | dropped, with a warning naming it — a constant column would make the covariance matrix singular |
+| a non-numeric cell (actual text, not blank) | **hard error**, naming the offending column(s) — this is treated as a whole-file problem, not silently coerced |
+| a non-positive price | **hard error**, naming the offending column(s) |
+| fewer than 2 usable asset columns, or more than **40** | **hard error** |
+| fewer than **60** usable rows (after dropping incomplete ones) | **hard error** — below this, the covariance estimate is too noisy to trust |
+
+**Asset-class CSV (optional).** Columns `ticker, asset_class, min_weight,
+max_weight` (the last two are optional per row). This assigns each ticker
+to a named class (for grouping/reporting) and a **per-asset** weight bound
+in the continuous allocator. If omitted, every uploaded asset defaults to a
+single "Uploaded" class with unconstrained `(0.0, 1.0)` per-asset bounds.
+Note this CSV does not itself set an aggregate class-level guardrail
+percentage (there's no column for one) — `class_guardrails` is `(0.0, 1.0)`
+for every class either way, whether this CSV is supplied or not.
+
+One consequence worth knowing: without per-asset minimum-weight floors
+(the default), **K is an upper bound on cardinality, not a guarantee** —
+the continuous allocator is free to concentrate weight on fewer than K
+names if that's cost-optimal, since nothing forces a nonzero floor on each
+of the K selected assets. If you want the recommended portfolio to
+meaningfully hold closer to K names, supply per-asset `min_weight` floors
+in the asset-class CSV (this is exactly how the built-in ETF universes
+enforce diversification within their selected K).
+
+**Size limits for the live demo.** The K slider is bounded to
+`[2, n_assets-1]`, and a warning (with an estimated wall-clock, at the
+~2ms/inner-solve rate `classical/exact.py` measures) fires if
+$\binom{n}{K}$ exceeds a few hundred thousand — classical exact enumeration,
+not the quantum circuit, is what gets slow first at that scale (see
+`docs/results.md` §3 for the same finding on the built-in universes at
+larger n). Separately, the live **QAOA** step needs n ≤ 20 (the dense
+statevector simulator's own ceiling, `portfolio_qaoa/adapter.py`) — larger
+uploads still get the full classical benchmark and a co-pilot explanation
+of the classical exact optimum, just with the QAOA step skipped for that
+run, clearly labeled in the UI.
 
 ## Layout
 
@@ -67,15 +296,25 @@ the load-bearing code.
 ## Known defect, carried forward (not fixed)
 
 `cost.py: build_cost_table` uses `c = -ret + lam*sqrt(var)` (volatility, not
-variance). This is fine on a statevector simulator — any diagonal is
-realizable — but `sqrt` is not a quadratic function of `x`, so it cannot be
-compiled to `Z_i` / `Z_iZ_j` rotations on real hardware. Left as `sqrt(var)`
-per spec, marked `# TODO(hardware)` at the line, with
-`kendall_tau_sqrt_vs_quadratic` provided as a helper to check how well a
-quadratic replacement (`-ret + lam_tilde*var`) preserves the ranking of top
-portfolios. On the reference instance, `kendall lam_tilde=3.0` gives
-**tau = 0.768** — the rankings agree well but not perfectly; nobody has
-picked and validated a final `lam_tilde` (open question 3).
+variance) for the 6-asset reference instance below. This is fine on a
+statevector simulator — any diagonal is realizable — but `sqrt` is not a
+quadratic function of `x`, so it cannot be compiled to `Z_i` / `Z_iZ_j`
+rotations on real hardware. Left as `sqrt(var)` per spec, marked
+`# TODO(hardware)` at the line, with `kendall_tau_sqrt_vs_quadratic`
+provided as a helper to check how well a quadratic replacement
+(`-ret + lam_tilde*var`) preserves the ranking of top portfolios. On the
+reference instance, `kendall lam_tilde=3.0` gives **tau = 0.768** — the
+rankings agree well but not perfectly; nobody has picked and validated a
+final `lam_tilde` (open question 3).
+
+*Update, not present when this section was first written:* a quadratic risk
+mode now exists in the shared objective (`portfolio.objective.RiskMode`,
+`VOLATILITY` vs `VARIANCE`) and is used throughout the ETF-universe
+pipeline (`adapter.py`, all sweeps) — see
+[Assumptions & Constraints → Risk model assumptions](#risk-model-assumptions).
+The defect described above is specifically about this 6-asset toy's own
+`build_cost_table` call, which still defaults to `VOLATILITY`/`sqrt`; the
+broader "no validated production `lam_tilde`" caveat still holds everywhere.
 
 ## Honest labelling: "Trotterized ring", not "the XY mixer"
 
@@ -357,4 +596,41 @@ All 8 required checks pass in ~0.02s (well under the ~5s budget):
 [PASS] 6. Sigma symmetric and PSD
 [PASS] 7. cost_layer leaves |psi|^2 unchanged
 [PASS] 8. XY mode cost table has no cardinality penalty
+```
+
+## AI Assistance Disclosure
+
+Claude (Anthropic) was used throughout this project's development as a
+coding and research assistant, per this hackathon's disclosure requirement.
+The team can explain and defend all submitted work — this section states
+specifically where and how Claude was used rather than making a single
+blanket statement.
+
+- **Architecture and code review, debugging.** Used throughout development
+  as a coding assistant across the quantum pipeline (`portfolio_qaoa/`) and
+  the classical benchmark (`classical/`, `portfolio/`) — reviewing designs,
+  finding and helping fix bugs, and cross-checking implementation against
+  intent.
+- **The K-scaling diagnostic work.** The K=5 n-scaling sweep, the cross-K
+  comparison plot (`results/k_comparison.png`), and the n=31 seed-fragile
+  regression diagnosis reported in `docs/results.md` §4 (all three seeds at
+  both K=5 and K=6 landing on different wrong subsets, `p_optimum=0.0` for
+  every seed) were run and analyzed with Claude in this session, directly
+  against the actual result files — not asserted from memory.
+- **This documentation.** `docs/mathematical_formulation.md`,
+  `docs/results.md`, the consolidated Assumptions & Constraints section and
+  this disclosure in `README.md`, and `CONTRIBUTIONS.md` were drafted with
+  Claude, built from the actual code and result files in this repository
+  (with specific divergences between docstrings and current code flagged
+  explicitly rather than silently copied — see
+  `docs/mathematical_formulation.md` §7).
+- **The portfolio co-pilot feature itself.** `portfolio_copilot.py` — both
+  its template-based fallback explanation and its LLM-backed mode (which
+  calls the Anthropic API) — was built with Claude, as was the Streamlit
+  demo (`app.py`) that wires it in.
+
+This disclosure covers Claude's role as a development tool. The modeling
+decisions, the mechanism the QAOA pipeline implements, and the experimental
+results themselves are the team's work, run and verified against this
+repository's own code and data throughout.
 ```

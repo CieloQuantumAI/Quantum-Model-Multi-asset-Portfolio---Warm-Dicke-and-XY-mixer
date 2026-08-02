@@ -32,13 +32,20 @@ SHOTS_DEFAULT = 1000
 
 
 def build_instance(n_assets, K, lam, pen, prior, eps, data_seed=DATA_SEED_DEFAULT,
-                   verbose=True):
+                   verbose=True, universe=None):
     """Build a shared-universe instance via the adapter, then attach the warm
     prior. Returns the same dict keys the rest of run.py expects, but every
     value now comes from load_universe + the shared ObjectiveSpec.
+
+    universe : passed straight through to build_qaoa_instance() -- an
+        already-built universe dict (e.g. from
+        data.universe_loader.load_universe_from_csv) to use instead of a
+        registry lookup. See that function's docstring for how K is
+        resolved in that case (from the universe dict, not the `K` argument
+        here).
     """
     inst = build_qaoa_instance(n_assets=n_assets, K=K, lam=lam, P=pen,
-                               data_seed=data_seed, verbose=verbose)
+                               data_seed=data_seed, verbose=verbose, universe=universe)
     n, K = inst.n, inst.K
 
     if prior == "greedy":

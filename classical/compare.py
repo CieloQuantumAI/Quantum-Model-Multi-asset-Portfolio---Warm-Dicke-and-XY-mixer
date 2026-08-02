@@ -57,8 +57,23 @@ def run_benchmark(n_assets: int = 16, K: Optional[int] = None, lam: float = 1.2,
                   budget: int = SPEC_DEFAULT_BUDGET, seed: int = 5,
                   quantum_result: Optional[dict] = None,
                   n_days: int = 756, data_seed: int = 42,
-                  verbose: bool = True) -> Dict[str, object]:
-    u = load_universe(n_assets, n_days=n_days, seed=data_seed, K=K)
+                  verbose: bool = True,
+                  universe: Optional[dict] = None,
+                  cache: bool = True) -> Dict[str, object]:
+    """
+    universe : an already-built load_universe()-schema dict (e.g. from
+        data.universe_loader.load_universe_from_csv) to use instead of a
+        registry lookup. When given, n_assets/K/n_days/data_seed are ignored
+        for loading purposes -- the universe dict's own n_assets/K are
+        authoritative, same convention as portfolio_qaoa.adapter.
+        build_qaoa_instance's `universe` parameter.
+    cache    : passed straight through to classical.exact.exact_optimum.
+        Set False for uploaded/user-supplied data so no derived result ever
+        lands in the on-disk exact-optimum cache (cache/*.npz) -- see that
+        module and README "Bring your own data" for why this matters for
+        uploaded data specifically.
+    """
+    u = universe if universe is not None else load_universe(n_assets, n_days=n_days, seed=data_seed, K=K)
     spec = ObjectiveSpec.from_universe(u, lam=lam)
 
     if verbose:
@@ -70,7 +85,7 @@ def run_benchmark(n_assets: int = 16, K: Optional[int] = None, lam: float = 1.2,
     alloc = Allocator(spec)
 
     # ── Tier 0: ground truth ────────────────────────────────────────────────
-    exact = exact_optimum(spec, allocator=alloc, verbose=verbose)
+    exact = exact_optimum(spec, allocator=alloc, verbose=verbose, cache=cache)
     best_cost = exact.best_cost
     cards: List[Scorecard] = [
         score(spec, exact.best_weights, "EXACT (ground truth)", best_cost,

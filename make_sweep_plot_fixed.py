@@ -42,6 +42,14 @@ def main():
     ns_per_run = [set(r["n"] for r in run if "quantum_ratio" in r) for run in runs]
     ns = sorted(set.intersection(*ns_per_run)) if ns_per_run else []
 
+    # K is read from the data, not assumed -- avoids a stale "K=4" label on a
+    # K=6/K=8 sweep. All inputs must agree (mixing K values across seed files
+    # would silently produce a nonsensical trend).
+    Ks = {r["K"] for run in runs for r in run}
+    if len(Ks) != 1:
+        raise ValueError(f"inputs mix different K values: {Ks} -- pass seed files for one K only")
+    K = Ks.pop()
+
     warm_ratio_by_n = {}
     warm_shared_by_n = {}
     q_ratio_by_n = {n: [] for n in ns}
@@ -87,11 +95,11 @@ def main():
     axB.errorbar(ns, q_shared_mean, yerr=[q_shared_mean - q_shared_min, q_shared_max - q_shared_mean],
                  fmt="s-", color="#1b9e77", label="quantum (mean, min/max, 3 seeds)",
                  capsize=3)
-    axB.axhline(4, color="#7570b3", linestyle="--", label="optimum (4/4)")
+    axB.axhline(K, color="#7570b3", linestyle="--", label=f"optimum ({K}/{K})")
     axB.set_xlabel("n (universe size)")
-    axB.set_ylabel("assets shared with true optimum subset (of K=4)")
+    axB.set_ylabel(f"assets shared with true optimum subset (of K={K})")
     axB.set_title("Panel B: subset overlap with the optimum")
-    axB.set_ylim(-0.2, 4.4)
+    axB.set_ylim(-0.2, K + 0.4)
     axB.legend(fontsize=8)
     axB.grid(alpha=0.3)
 
@@ -103,7 +111,9 @@ def main():
     axC.set_title("Panel C: quantum's improvement over its own warm start")
     axC.grid(alpha=0.3)
 
-    fig.suptitle("K=4 n-scaling AFTER gamma-init + bilevel re-ranking fixes (3 seeds: 5,6,7)")
+    seeds_str = ",".join(str(s) for s in sorted({Path(p).stem.split("seed")[-1] for p in args.inputs})) \
+        if all("seed" in p for p in args.inputs) else f"{len(args.inputs)} runs"
+    fig.suptitle(f"K={K} n-scaling AFTER gamma-init + bilevel re-ranking fixes (seeds: {seeds_str})")
     fig.tight_layout()
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, dpi=150)

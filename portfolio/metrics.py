@@ -30,7 +30,7 @@ from typing import Dict, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-from portfolio.objective import ObjectiveSpec
+from portfolio.objective import ObjectiveSpec, turnover
 
 
 # ── return series helpers ───────────────────────────────────────────────────
@@ -82,9 +82,6 @@ def annualised(log_ret: pd.Series, periods_per_year: int = 252) -> Dict[str, flo
     }
 
 
-def turnover(w_new: np.ndarray, w_old: np.ndarray) -> float:
-    """One-way turnover: half the sum of absolute weight changes."""
-    return float(np.abs(np.asarray(w_new) - np.asarray(w_old)).sum() / 2.0)
 
 
 def herfindahl(w: np.ndarray) -> float:

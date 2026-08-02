@@ -1,0 +1,551 @@
+[
+  {
+    "n": 10,
+    "K": 6,
+    "C_n_K": 210,
+    "optimum_cost": 0.012596868097100311,
+    "optimum_subset": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
+    "warm_cost": 0.012596868097100311,
+    "warm_ratio": 1.0,
+    "warm_subset": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
+    "uniform_baseline": 0.005,
+    "quantum_cost": 0.012596867840864306,
+    "quantum_ratio": 0.9999999796587531,
+    "quantum_subset": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
+    "quantum_p_optimum": 0.912,
+    "quantum_p_feasible": 0.9955,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 0.5278077125549316,
+    "quantum_matches_optimum": true,
+    "quantum_beta_trained": [
+      3.13892732664105,
+      3.093871111505163
+    ],
+    "quantum_gamma_trained": [
+      605.603527788166,
+      142.10197346423703
+    ],
+    "quantum_beta_abs_max": 3.13892732664105,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
+    "quantum_n_distinct_feasible": 23,
+    "quantum_assets_shared_with_optimum": 6,
+    "warm_assets_shared_with_optimum": 6
+  },
+  {
+    "n": 12,
+    "K": 6,
+    "C_n_K": 924,
+    "optimum_cost": 0.011373381036823338,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8,
+      10,
+      11
+    ],
+    "warm_cost": 0.011543997536218424,
+    "warm_ratio": 1.0150013877880892,
+    "warm_subset": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      11
+    ],
+    "uniform_baseline": 0.0012422360248447205,
+    "quantum_cost": 0.011373380275445572,
+    "quantum_ratio": 0.999999933056163,
+    "quantum_subset": [
+      2,
+      3,
+      5,
+      8,
+      10,
+      11
+    ],
+    "quantum_p_optimum": 0.2065,
+    "quantum_p_feasible": 0.989,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 0.8295879364013672,
+    "quantum_matches_optimum": true,
+    "quantum_beta_trained": [
+      0.08029494836408244,
+      3.2205407760399094
+    ],
+    "quantum_gamma_trained": [
+      -15.500532319095367,
+      32.21994067760775
+    ],
+    "quantum_beta_abs_max": 3.2205407760399094,
+    "quantum_reranking_changed_pick": true,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      10
+    ],
+    "quantum_n_distinct_feasible": 83,
+    "quantum_assets_shared_with_optimum": 6,
+    "warm_assets_shared_with_optimum": 5
+  },
+  {
+    "n": 14,
+    "K": 6,
+    "C_n_K": 3003,
+    "optimum_cost": 0.011373381036823338,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8,
+      10,
+      11
+    ],
+    "warm_cost": 0.011543997536218424,
+    "warm_ratio": 1.0150013877880892,
+    "warm_subset": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      11
+    ],
+    "uniform_baseline": 0.0003861003861003861,
+    "quantum_cost": 0.011373380275445572,
+    "quantum_ratio": 0.999999933056163,
+    "quantum_subset": [
+      2,
+      3,
+      5,
+      8,
+      10,
+      11
+    ],
+    "quantum_p_optimum": 0.1175,
+    "quantum_p_feasible": 0.941,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 1.9961111545562744,
+    "quantum_matches_optimum": true,
+    "quantum_beta_trained": [
+      -0.13316796097089978,
+      3.206864477603051
+    ],
+    "quantum_gamma_trained": [
+      19.682045535271733,
+      1076.5550766474912
+    ],
+    "quantum_beta_abs_max": 3.206864477603051,
+    "quantum_reranking_changed_pick": true,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      10
+    ],
+    "quantum_n_distinct_feasible": 251,
+    "quantum_assets_shared_with_optimum": 6,
+    "warm_assets_shared_with_optimum": 5
+  },
+  {
+    "n": 16,
+    "K": 6,
+    "C_n_K": 8008,
+    "optimum_cost": 0.011373381036823338,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      8,
+      10,
+      11
+    ],
+    "warm_cost": 0.01150804629012557,
+    "warm_ratio": 1.0118403887873122,
+    "warm_subset": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      10
+    ],
+    "uniform_baseline": 0.0001417233560090703,
+    "quantum_cost": 0.011508046297629665,
+    "quantum_ratio": 1.0118403894471066,
+    "quantum_subset": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      10
+    ],
+    "quantum_p_optimum": 0.0225,
+    "quantum_p_feasible": 0.8615,
+    "quantum_beats_warm": false,
+    "quantum_wall_clock": 5.2802300453186035,
+    "quantum_matches_optimum": false,
+    "quantum_beta_trained": [
+      -0.20156091484262406,
+      3.1781155682588214
+    ],
+    "quantum_gamma_trained": [
+      16.679327194017375,
+      1097.5656174079893
+    ],
+    "quantum_beta_abs_max": 3.1781155682588214,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      10
+    ],
+    "quantum_n_distinct_feasible": 568,
+    "quantum_assets_shared_with_optimum": 5,
+    "warm_assets_shared_with_optimum": 5
+  },
+  {
+    "n": 18,
+    "K": 6,
+    "C_n_K": 18564,
+    "optimum_cost": 0.010732526109726997,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      10,
+      11,
+      16
+    ],
+    "warm_cost": 0.012462367244251552,
+    "warm_ratio": 1.161177444791565,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8,
+      14,
+      16
+    ],
+    "uniform_baseline": 6.349206349206349e-05,
+    "quantum_cost": 0.010968507241632314,
+    "quantum_ratio": 1.0219874733583405,
+    "quantum_subset": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_p_optimum": 0.004,
+    "quantum_p_feasible": 0.8535,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 8.687752485275269,
+    "quantum_matches_optimum": false,
+    "quantum_beta_trained": [
+      2.858001974471699,
+      3.3964225087867383
+    ],
+    "quantum_gamma_trained": [
+      -3.174829813749575,
+      57.71753214340028
+    ],
+    "quantum_beta_abs_max": 3.3964225087867383,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_n_distinct_feasible": 786,
+    "quantum_assets_shared_with_optimum": 5,
+    "warm_assets_shared_with_optimum": 4
+  },
+  {
+    "n": 20,
+    "K": 6,
+    "C_n_K": 38760,
+    "optimum_cost": 0.010732526109726997,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      10,
+      11,
+      16
+    ],
+    "warm_cost": 0.012462367244251552,
+    "warm_ratio": 1.161177444791565,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8,
+      14,
+      16
+    ],
+    "uniform_baseline": 3.246753246753247e-05,
+    "quantum_cost": 0.010968507241632314,
+    "quantum_ratio": 1.0219874733583405,
+    "quantum_subset": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_p_optimum": 0.0055,
+    "quantum_p_feasible": 0.848,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 22.89267587661743,
+    "quantum_matches_optimum": false,
+    "quantum_beta_trained": [
+      2.846496285485878,
+      3.40508321362328
+    ],
+    "quantum_gamma_trained": [
+      -3.169789585111886,
+      57.72912763949087
+    ],
+    "quantum_beta_abs_max": 3.40508321362328,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_n_distinct_feasible": 891,
+    "quantum_assets_shared_with_optimum": 5,
+    "warm_assets_shared_with_optimum": 4
+  },
+  {
+    "n": 24,
+    "K": 6,
+    "C_n_K": 134596,
+    "optimum_cost": 0.010732526109726997,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      10,
+      11,
+      16
+    ],
+    "warm_cost": 0.012462367244251552,
+    "warm_ratio": 1.161177444791565,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8,
+      14,
+      16
+    ],
+    "uniform_baseline": 9.864462288160673e-06,
+    "quantum_cost": 0.010968507241632314,
+    "quantum_ratio": 1.0219874733583405,
+    "quantum_subset": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_p_optimum": 0.0035,
+    "quantum_p_feasible": 0.869,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 116.43771123886108,
+    "quantum_matches_optimum": false,
+    "quantum_beta_trained": [
+      2.815921002729951,
+      3.431738523400054
+    ],
+    "quantum_gamma_trained": [
+      -2.868905044179277,
+      61.80118633605922
+    ],
+    "quantum_beta_abs_max": 3.431738523400054,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      16
+    ],
+    "quantum_n_distinct_feasible": 1109,
+    "quantum_assets_shared_with_optimum": 5,
+    "warm_assets_shared_with_optimum": 4
+  },
+  {
+    "n": 28,
+    "K": 6,
+    "C_n_K": 376740,
+    "optimum_cost": 0.006386202025831525,
+    "optimum_subset": [
+      2,
+      3,
+      5,
+      11,
+      16,
+      25
+    ],
+    "warm_cost": 0.008395339620124093,
+    "warm_ratio": 1.3146060187519615,
+    "warm_subset": [
+      2,
+      3,
+      5,
+      8,
+      16,
+      25
+    ],
+    "uniform_baseline": 3.4494653328734047e-06,
+    "quantum_cost": 0.006386202091708218,
+    "quantum_ratio": 1.0000000103154727,
+    "quantum_subset": [
+      2,
+      3,
+      5,
+      11,
+      16,
+      25
+    ],
+    "quantum_p_optimum": 0.003,
+    "quantum_p_feasible": 0.8295,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 610.1229276657104,
+    "quantum_matches_optimum": true,
+    "quantum_beta_trained": [
+      2.7851976634657944,
+      -0.3499089438037633
+    ],
+    "quantum_gamma_trained": [
+      -0.4726135205462927,
+      14.53179395038352
+    ],
+    "quantum_beta_abs_max": 2.7851976634657944,
+    "quantum_reranking_changed_pick": false,
+    "quantum_equal_weight_pick": [
+      2,
+      3,
+      5,
+      11,
+      16,
+      25
+    ],
+    "quantum_n_distinct_feasible": 1320,
+    "quantum_assets_shared_with_optimum": 6,
+    "warm_assets_shared_with_optimum": 5
+  },
+  {
+    "n": 31,
+    "K": 6,
+    "C_n_K": 736281,
+    "optimum_cost": 0.0020526544863074814,
+    "optimum_subset": [
+      3,
+      11,
+      16,
+      25,
+      28,
+      30
+    ],
+    "warm_cost": 0.006357132712112586,
+    "warm_ratio": 3.0970300917756632,
+    "warm_subset": [
+      2,
+      8,
+      16,
+      25,
+      28,
+      30
+    ],
+    "uniform_baseline": 1.6913605304106623e-06,
+    "quantum_cost": 0.004118411288443834,
+    "quantum_ratio": 2.0063831082709105,
+    "quantum_subset": [
+      3,
+      16,
+      17,
+      26,
+      28,
+      30
+    ],
+    "quantum_p_optimum": 0.0,
+    "quantum_p_feasible": 0.844,
+    "quantum_beats_warm": true,
+    "quantum_wall_clock": 952.5456058979034,
+    "quantum_matches_optimum": false,
+    "quantum_beta_trained": [
+      0.6434130183353686,
+      3.519871776477073
+    ],
+    "quantum_gamma_trained": [
+      -2.386648229185985,
+      64.9823391385357
+    ],
+    "quantum_beta_abs_max": 3.519871776477073,
+    "quantum_reranking_changed_pick": true,
+    "quantum_equal_weight_pick": [
+      2,
+      3,
+      10,
+      16,
+      25,
+      28
+    ],
+    "quantum_n_distinct_feasible": 1543,
+    "quantum_assets_shared_with_optimum": 4,
+    "warm_assets_shared_with_optimum": 4
+  }
+]

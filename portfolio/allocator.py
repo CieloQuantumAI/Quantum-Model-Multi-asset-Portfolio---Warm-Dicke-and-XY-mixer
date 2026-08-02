@@ -23,6 +23,20 @@ Three things this module does that the original notebook did not
    `w = clip(w, lo, hi); w /= w.sum()`, which pushes weights back outside the
    bounds it had just enforced. Here the solver's answer is checked, not patched.
 
+Since the ObjectiveSpec split (transaction costs, diversification, liquidity)
+--------------------------------------------------------------------------
+The inner solve now optimizes over three more terms, all off by default:
+  - liquidity: a HARD constraint (liq @ w >= min_liquidity), same split as
+    class guardrails -- pass/fail, not a preference.
+  - diversification (div_lambda * sum(w^2)) and an optional hard
+    max_concentration cap: unlike the equal-weight QAOA tables, cvxpy is free
+    to choose UNEQUAL weights within a subset, so these terms do real work
+    here even though div_lambda is a no-op in equal_weight_cost_table.
+  - transaction costs (L1 turnover vs. spec.w_prev, restricted to the current
+    subset): the cost of assets sold entirely out of the subset is a constant
+    given that subset and is picked up via Allocation.cost = spec.cost(w_full)
+    (full n-length vectors) rather than inside the cvxpy problem itself.
+
 Performance
 -----------
 Problems are built once per K with cvxpy Parameters and re-solved, so
@@ -109,9 +123,46 @@ class Allocator:
         if self.enforce_guardrails and n_cls:
             cons += [C_p @ w <= cl_hi, C_p @ w >= cl_lo]
 
-        prob = cp.Problem(cp.Minimize(-mu_p @ w + spec.lam * risk), cons)
+        objective = -mu_p @ w + spec.lam * risk
+
+        # Diversification: same anti-concentration regulariser as
+        # ObjectiveSpec.diversification_cost, but here it is NOT a constant --
+        # cvxpy is free to choose unequal weights within the subset, so this
+        # term does real work (pulling away from a corner solution where one
+        # asset sits at its per-asset cap).
+        if spec.div_lambda != 0.0:
+            objective = objective + spec.div_lambda * cp.sum_squares(w)
+
+        # Optional hard cap on concentration, distinct from the soft
+        # div_lambda regulariser above -- a genuine pass/fail limit, like a
+        # guardrail, rather than a preference.
+        if spec.max_concentration is not None:
+            cons += [cp.sum_squares(w) <= spec.max_concentration]
+
+        # Liquidity: hard floor on weighted-average liquidity, same split as
+        # class guardrails (hard constraint here; soft penalty in
+        # ObjectiveSpec.liquidity_penalty for the QAOA-facing tables).
+        liq_p = None
+        if spec.liquidity is not None and spec.min_liquidity > 0:
+            liq_p = cp.Parameter(K, name="liq")
+            cons += [liq_p @ w >= spec.min_liquidity]
+
+        # Transaction cost: L1 turnover vs. the previously-held weights,
+        # restricted to this subset. Assets held in w_prev but excluded from
+        # this subset entirely (sold to zero) are NOT in this term -- their
+        # cost is a constant given the subset (see ObjectiveSpec.
+        # transaction_cost's docstring) and is correctly picked up when
+        # Allocation.cost is computed via spec.cost(w_full) below, using the
+        # FULL n-length vectors. This term only affects the INNER choice of
+        # weights among the assets that ARE in the subset.
+        w_prev_p = None
+        if spec.w_prev is not None and spec.tx_cost_bps != 0.0:
+            w_prev_p = cp.Parameter(K, name="w_prev_sub")
+            objective = objective + (spec.tx_cost_bps / 1e4) * 0.5 * cp.norm(w - w_prev_p, 1)
+
+        prob = cp.Problem(cp.Minimize(objective), cons)
         return dict(prob=prob, w=w, mu=mu_p, L=L_p, lo=lo_p, hi=hi_p,
-                    C=C_p, cl_lo=cl_lo, cl_hi=cl_hi)
+                    C=C_p, cl_lo=cl_lo, cl_hi=cl_hi, liq=liq_p, w_prev_sub=w_prev_p)
 
     def _cholesky(self, Sg: np.ndarray) -> np.ndarray:
         jitter = 0.0
@@ -148,6 +199,10 @@ class Allocator:
                     [spec.class_guardrails.get(n_, (0.0, 1.0))[0] for n_ in spec.class_names])
                 c["cl_hi"].value = np.array(
                     [spec.class_guardrails.get(n_, (0.0, 1.0))[1] for n_ in spec.class_names])
+            if c["liq"] is not None:
+                c["liq"].value = spec.liquidity[idx]
+            if c["w_prev_sub"] is not None:
+                c["w_prev_sub"].value = spec.w_prev[idx]
             c["prob"].solve(solver=self.solver, warm_start=True)
             status, wv = c["prob"].status, c["w"].value
         except Exception as e:                           # solver blew up

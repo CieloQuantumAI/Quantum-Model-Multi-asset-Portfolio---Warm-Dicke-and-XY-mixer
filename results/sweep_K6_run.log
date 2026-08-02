@@ -1,0 +1,46 @@
+n-scaling sweep (multi-seed, classical curves SHARED): K=6 lam=1.2 prior=qp eps=0.05 p=2 R=8  seeds=[5, 6, 7]
+quantum simulable to n=31; classical optimum + warm prior computed once per n and reused across all 3 seeds
+
+n= 10  C(n,K)=       210  classical curves:     0.5s (shared across 3 seeds -> would have been 1.4s if run per-seed)
+    seed=5: quantum    0.4s  quantum_ratio=1.0000  beats_warm=False
+    seed=6: quantum    0.7s  quantum_ratio=1.0000  beats_warm=False
+    seed=7: quantum    0.5s  quantum_ratio=1.0000  beats_warm=False
+n= 12  C(n,K)=       924  classical curves:     1.4s (shared across 3 seeds -> would have been 4.3s if run per-seed)
+    seed=5: quantum    0.6s  quantum_ratio=1.0000  beats_warm=True
+    seed=6: quantum    0.9s  quantum_ratio=1.0000  beats_warm=True
+    seed=7: quantum    0.8s  quantum_ratio=1.0000  beats_warm=True
+n= 14  C(n,K)=     3,003  classical curves:     4.0s (shared across 3 seeds -> would have been 12.1s if run per-seed)
+    seed=5: quantum    1.8s  quantum_ratio=1.0000  beats_warm=True
+    seed=6: quantum    1.7s  quantum_ratio=1.0000  beats_warm=True
+    seed=7: quantum    2.0s  quantum_ratio=1.0000  beats_warm=True
+n= 16  C(n,K)=     8,008  classical curves:    10.8s (shared across 3 seeds -> would have been 32.4s if run per-seed)
+    seed=5: quantum    3.5s  quantum_ratio=1.0118  beats_warm=False
+    seed=6: quantum    3.7s  quantum_ratio=1.0118  beats_warm=False
+    seed=7: quantum    5.3s  quantum_ratio=1.0118  beats_warm=False
+n= 18  C(n,K)=    18,564  classical curves:    39.2s (shared across 3 seeds -> would have been 117.6s if run per-seed)
+    seed=5: quantum   10.5s  quantum_ratio=1.0220  beats_warm=True
+    seed=6: quantum    9.6s  quantum_ratio=1.0220  beats_warm=True
+    seed=7: quantum    8.7s  quantum_ratio=1.0220  beats_warm=True
+n= 20  C(n,K)=    38,760  classical curves:    73.6s (shared across 3 seeds -> would have been 220.9s if run per-seed)
+    seed=5: quantum   19.9s  quantum_ratio=1.0220  beats_warm=True
+    seed=6: quantum   17.4s  quantum_ratio=1.0220  beats_warm=True
+    seed=7: quantum   22.9s  quantum_ratio=1.0220  beats_warm=True
+n= 24  C(n,K)=   134,596  classical curves:   237.2s (shared across 3 seeds -> would have been 711.6s if run per-seed)
+    seed=5: quantum   79.9s  quantum_ratio=1.0220  beats_warm=True
+    seed=6: quantum   89.8s  quantum_ratio=1.0220  beats_warm=True
+    seed=7: quantum  116.4s  quantum_ratio=1.0220  beats_warm=True
+n= 28  C(n,K)=   376,740  classical curves:   726.1s (shared across 3 seeds -> would have been 2178.4s if run per-seed)
+    seed=5: quantum  694.1s  quantum_ratio=1.0000  beats_warm=True
+    seed=6: quantum  540.3s  quantum_ratio=1.0000  beats_warm=True
+    seed=7: quantum  610.1s  quantum_ratio=1.0000  beats_warm=True
+n= 31  C(n,K)=   736,281  classical curves:  1505.5s (shared across 3 seeds -> would have been 4516.5s if run per-seed)
+    seed=5: quantum 1308.2s  quantum_ratio=1.4051  beats_warm=True
+    seed=6: quantum 1175.7s  quantum_ratio=1.4485  beats_warm=True
+    seed=7: quantum  952.5s  quantum_ratio=2.0064  beats_warm=True
+saved -> results/sweep_n_K6_seed5.json
+saved -> results/sweep_n_K6_seed6.json
+saved -> results/sweep_n_K6_seed7.json
+
+real	137m59.895s
+user	0m0.000s
+sys	0m0.031s

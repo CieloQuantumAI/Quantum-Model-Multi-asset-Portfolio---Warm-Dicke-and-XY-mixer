@@ -203,7 +203,8 @@ def build_qaoa_instance(n_assets: int = 16,
                         data_seed: int = 42,
                         risk_mode: str = RiskMode.VOLATILITY,
                         penalty_safety: float = 2.0,
-                        verbose: bool = True) -> QAOAInstance:
+                        verbose: bool = True,
+                        universe: Optional[dict] = None) -> QAOAInstance:
     """
     Load a universe and build the shared instance for the quantum pipeline.
 
@@ -214,15 +215,28 @@ def build_qaoa_instance(n_assets: int = 16,
     the practical ceiling (n=16 -> 65,536 entries, fine; n=25 -> 33.5M, do NOT).
     The classical side handles the larger universes; the quantum simulator does
     not, and that is a property of statevector simulation, not of this adapter.
+
+    universe : an already-built load_universe()-schema dict (e.g. from
+        data.universe_loader.load_universe_from_csv) to use instead of a
+        registry lookup. When given, n_assets/n_days/data_seed/K are ALL
+        ignored for loading purposes -- the universe dict's own u["K"]
+        (already resolved by whoever built it, e.g. load_universe_from_csv's
+        own K argument) is authoritative, exactly mirroring how the registry
+        path already bakes K into u["K"] via load_universe() before this
+        function ever sees it. Passing a different `K` alongside `universe`
+        has no effect; resolve K when building `universe`, not here. This
+        lets callers such as the Streamlit CSV-upload path reuse this exact
+        function rather than a separate implementation.
     """
-    if n_assets > 20:
+    n_check = universe["n_assets"] if universe is not None else n_assets
+    if n_check > 20:
         raise ValueError(
-            f"n={n_assets} needs a 2^{n_assets} dense statevector "
-            f"({2**n_assets:,} amplitudes). The quantum simulator tops out near "
+            f"n={n_check} needs a 2^{n_check} dense statevector "
+            f"({2**n_check:,} amplitudes). The quantum simulator tops out near "
             f"n=20; use n=8 or n=16 for the head-to-head, and compare the "
             f"classical baseline alone at larger n.")
 
-    u = load_universe(n_assets, n_days=n_days, seed=data_seed, K=K)
+    u = universe if universe is not None else load_universe(n_assets, n_days=n_days, seed=data_seed, K=K)
     spec = ObjectiveSpec.from_universe(u, lam=lam, risk_mode=risk_mode)
     n, K = spec.n, spec.K
 
